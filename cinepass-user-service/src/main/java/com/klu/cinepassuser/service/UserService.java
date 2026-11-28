@@ -99,5 +99,59 @@ public class UserService {
     public List<User> getAllUsers() {
         return userRepository.findAll();
     }
+
+    /**
+     * Partial update: only non-blank fields provided in the request are changed.
+     * Role is intentionally not updatable here (prevents privilege escalation).
+     * Returns null if the user does not exist, or an error map (with "code") on conflict/validation failure.
+     */
+    public Object updateUser(Long id, User updatedData) {
+        Optional<User> opt = userRepository.findById(id);
+        if (opt.isEmpty()) {
+            return null;
+        }
+        User user = opt.get();
+
+        String newUsername = updatedData.getUsername();
+        if (newUsername != null && !newUsername.isBlank() && !newUsername.equals(user.getUsername())) {
+            if (userRepository.existsByUsername(newUsername)) {
+                return error(409, "Username already exists");
+            }
+            user.setUsername(newUsername);
+        }
+
+        String newEmail = updatedData.getEmail();
+        if (newEmail != null && !newEmail.isBlank() && !newEmail.equals(user.getEmail())) {
+            if (!newEmail.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) {
+                return error(400, "Invalid email format");
+            }
+            if (userRepository.existsByEmail(newEmail)) {
+                return error(409, "Email already registered");
+            }
+            user.setEmail(newEmail);
+        }
+
+        String newPassword = updatedData.getPassword();
+        if (newPassword != null && !newPassword.isBlank()) {
+            user.setPassword(passwordEncoder.encode(newPassword));
+        }
+
+        return userRepository.save(user);
+    }
+
+    public boolean deleteUser(Long id) {
+        if (userRepository.existsById(id)) {
+            userRepository.deleteById(id);
+            return true;
+        }
+        return false;
+    }
+
+    private Map<String, Object> error(int code, String message) {
+        Map<String, Object> response = new HashMap<>();
+        response.put("code", code);
+        response.put("message", message);
+        return response;
+    }
 }
 

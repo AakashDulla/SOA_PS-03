@@ -59,5 +59,29 @@ public class UserController {
         List<User> users = userService.getAllUsers();
         return ResponseEntity.ok(users);
     }
+
+    @PutMapping("/{id}")
+    @Operation(summary = "Update user profile", description = "Updates username, email and/or password. Only the fields provided are changed. Role cannot be changed here.")
+    public ResponseEntity<Object> updateUser(@PathVariable("id") Long id, @RequestBody User user) {
+        Object result = userService.updateUser(id, user);
+        if (result == null) {
+            return ResponseEntity.notFound().build();
+        }
+        if (result instanceof Map<?, ?> map && map.containsKey("code")) {
+            int code = ((Number) map.get("code")).intValue();
+            return new ResponseEntity<>(result, HttpStatus.valueOf(code));
+        }
+        return ResponseEntity.ok(result);
+    }
+
+    @DeleteMapping("/{id}")
+    @Operation(summary = "Delete user by ID")
+    public ResponseEntity<Void> deleteUser(@PathVariable("id") Long id) {
+        boolean deleted = userService.deleteUser(id);
+        if (deleted) {
+            return ResponseEntity.noContent().build();
+        }
+        return ResponseEntity.notFound().build();
+    }
 }
 

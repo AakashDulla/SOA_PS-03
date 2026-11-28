@@ -21,4 +21,12 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     @Modifying(clearAutomatically = true)
     @Query("UPDATE Booking b SET b.bookingStatus = 'CANCELLED' WHERE b.bookingId = :id AND b.bookingStatus = 'CONFIRMED'")
     int markCancelled(@Param("id") Long id);
+
+    /**
+     * Atomic compare-and-set on the seat count. Succeeds only if the booking still has
+     * {@code oldSeats} and is CONFIRMED, so concurrent updates cannot double-adjust inventory.
+     */
+    @Modifying(clearAutomatically = true)
+    @Query("UPDATE Booking b SET b.seatsBooked = :newSeats WHERE b.bookingId = :id AND b.seatsBooked = :oldSeats AND b.bookingStatus = 'CONFIRMED'")
+    int updateSeatsIfUnchanged(@Param("id") Long id, @Param("oldSeats") Integer oldSeats, @Param("newSeats") Integer newSeats);
 }

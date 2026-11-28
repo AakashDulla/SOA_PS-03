@@ -43,6 +43,12 @@ public class BookingController {
         return new ResponseEntity<>(result, HttpStatus.CREATED);
     }
 
+    @GetMapping
+    @Operation(summary = "Get all bookings")
+    public ResponseEntity<List<Booking>> getAllBookings() {
+        return ResponseEntity.ok(bookingService.getAllBookings());
+    }
+
     @GetMapping("/{id}")
     @Operation(summary = "Get booking status by ID")
     public ResponseEntity<Booking> getBookingById(@PathVariable("id") Long id) {
@@ -63,6 +69,20 @@ public class BookingController {
     @Operation(summary = "Get all bookings for a show")
     public ResponseEntity<List<Booking>> getBookingsByShowId(@PathVariable("showId") Long showId) {
         return ResponseEntity.ok(bookingService.getBookingsByShowId(showId));
+    }
+
+    @PutMapping("/{id}")
+    @Operation(summary = "Update a booking's seat count (adjusts show inventory by the difference)")
+    public ResponseEntity<Object> updateBooking(
+            @PathVariable("id") Long id,
+            @RequestBody Map<String, Integer> body) {
+        Object result = bookingService.updateBooking(id, body.get("seatsBooked"));
+        if (result instanceof Map<?, ?> map) {
+            Object codeObj = map.get("code");
+            int code = (codeObj instanceof Number) ? ((Number) codeObj).intValue() : 500;
+            return new ResponseEntity<>(result, HttpStatus.valueOf(code));
+        }
+        return ResponseEntity.ok(result);
     }
 
     @DeleteMapping("/{id}")

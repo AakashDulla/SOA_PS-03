@@ -118,12 +118,72 @@ public class BookingService {
         return bookingRepository.findById(id).orElse(null);
     }
 
+    public List<Booking> getAllBookings() {
+        return bookingRepository.findAll();
+    }
+
     public List<Booking> getBookingsByUserId(Long userId) {
         return bookingRepository.findByUserId(userId);
     }
 
     public List<Booking> getBookingsByShowId(Long showId) {
         return bookingRepository.findByShowId(showId);
+    }
+
+    /**
+     * Update the seat count of a CONFIRMED booking and adjust show inventory by the difference.
+     * Increasing seats reserves the extra seats in Show Service; decreasing releases them.
+     * The seat change is claimed with a compare-and-set first, and rolled back if inventory fails.
+     */
+    @Transactional
+    public Object updateBooking(Long id, Integer newSeats) {
+        if (newSeats == null || newSeats <= 0) {
+            return serviceResponse(400, "Seats booked must be at least 1");
+        }
+        if (newSeats > 6) {
+            return serviceResponse(400, "Fair Booking Policy: Maximum 6 tickets allowed per transaction during high demand.");
+        }
+
+        Optional<Booking> opt = bookingRepository.findById(id);
+        if (opt.isEmpty()) {
+            return serviceResponse(404, "Booking not found");
+        }
+        Booking existing = opt.get();
+        if (!"CONFIRMED".equals(existing.getBookingStatus())) {
+            return serviceResponse(400, "Only CONFIRMED bookings can be updated");
+        }
+
+        Integer oldSeats = existing.getSeatsBooked();
+        int delta = newSeats - oldSeats;
+        if (delta == 0) {
+            return existing;
+        }
+
+        // Claim the change atomically; fails if a concurrent request already changed the seats.
+        int claimed = bookingRepository.updateSeatsIfUnchanged(id, oldSeats, newSeats);
+        if (claimed == 0) {
+            return serviceResponse(409, "Booking was modified by another request. Please retry.");
+        }
+
+        try {
+            adjustShowSeats(existing.getShowId(), delta);
+        } catch (HttpClientErrorException.Conflict ex) {
+            TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
+            return serviceResponse(409, "Insufficient seats available for Show #" + existing.getShowId());
+        } catch (Exception ex) {
+            TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
+            return serviceError("Show Service communication error: " + ex.getMessage());
+        }
+
+        return bookingRepository.findById(id).orElse(existing);
+    }
+
+    /** Positive delta reserves seats in Show Service; negative delta releases them. */
+    private void adjustShowSeats(Long showId, int delta) {
+        String url = delta > 0
+                ? showServiceUrl + "/" + showId + "/book?seats=" + delta
+                : showServiceUrl + "/" + showId + "/cancel?seats=" + (-delta);
+        restTemplate.postForEntity(url, null, Map.class);
     }
 
     @Transactional
@@ -179,6 +239,13 @@ public class BookingService {
         error.put("code", 502);
         error.put("message", message);
         return error;
+    }
+
+    private Map<String, Object> serviceResponse(int code, String message) {
+        Map<String, Object> response = new HashMap<>();
+        response.put("code", code);
+        response.put("message", message);
+        return response;
     }
 }
 
