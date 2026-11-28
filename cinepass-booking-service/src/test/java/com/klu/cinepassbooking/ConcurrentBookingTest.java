@@ -90,7 +90,7 @@ public class ConcurrentBookingTest {
                     Booking request = new Booking(null, userId, SHOW_ID, SEATS_PER_REQUEST, null);
                     Object result = bookingService.createBooking(request);
 
-                    if (result instanceof Booking && "CONFIRMED".equals(((Booking) result).getBookingStatus())) {
+                    if (result instanceof Booking && "PENDING_PAYMENT".equals(((Booking) result).getBookingStatus())) {
                         confirmedCount.incrementAndGet();
                     } else if (result instanceof Map && Integer.valueOf(409).equals(((Map<?, ?>) result).get("code"))) {
                         rejectedCount.incrementAndGet();
@@ -110,7 +110,7 @@ public class ConcurrentBookingTest {
 
         assertTrue(completed, "All concurrent requests should finish within timeout");
 
-        // Exactly 5 requests must succeed (10 seats / 2 per request = 5 confirmed bookings)
+        // Exactly 5 requests must succeed and move to PENDING_PAYMENT (10 seats / 2 per request = 5 bookings)
         assertEquals(5, confirmedCount.get(), "Exactly 5 bookings must succeed");
 
         // Exactly 15 requests must be rejected with 409 Conflict

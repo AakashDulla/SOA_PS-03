@@ -28,7 +28,16 @@ public class Booking {
     private Integer seatsBooked;
 
     @Column(name = "booking_status", nullable = false)
-    private String bookingStatus; // "CONFIRMED", "CANCELLED", "FAILED"
+    private String bookingStatus; // "PENDING_PAYMENT", "CONFIRMED", "CANCELLED", "FAILED"
+
+    @Column(name = "total_amount")
+    private Double totalAmount;
+
+    @Column(name = "payment_method")
+    private String paymentMethod; // "UPI" or "CARD"
+
+    @Column(name = "transaction_id")
+    private String transactionId;
 
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
@@ -89,6 +98,30 @@ public class Booking {
 
     public void setBookingStatus(String bookingStatus) {
         this.bookingStatus = bookingStatus;
+    }
+
+    public Double getTotalAmount() {
+        return totalAmount;
+    }
+
+    public void setTotalAmount(Double totalAmount) {
+        this.totalAmount = totalAmount;
+    }
+
+    public String getPaymentMethod() {
+        return paymentMethod;
+    }
+
+    public void setPaymentMethod(String paymentMethod) {
+        this.paymentMethod = paymentMethod;
+    }
+
+    public String getTransactionId() {
+        return transactionId;
+    }
+
+    public void setTransactionId(String transactionId) {
+        this.transactionId = transactionId;
     }
 
     public LocalDateTime getCreatedAt() {

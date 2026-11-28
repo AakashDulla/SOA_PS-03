@@ -1,5 +1,6 @@
 package com.klu.cinepassbooking.service;
 
+import com.klu.cinepassbooking.dto.PaymentRequest;
 import com.klu.cinepassbooking.model.Booking;
 import com.klu.cinepassbooking.repo.BookingRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,6 +17,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
 
 @Service
 public class BookingService {
@@ -28,6 +31,14 @@ public class BookingService {
 
     @Value("${show.service.url:http://CINEPASS-SHOW-SERVICE/api/shows}")
     private String showServiceUrl;
+
+    @Value("${booking.price-per-seat:14.00}")
+    private double pricePerSeat;
+
+    @Value("${booking.booking-fee-per-seat:1.50}")
+    private double bookingFeePerSeat;
+
+    private static final Set<String> SUPPORTED_PAYMENT_METHODS = Set.of("UPI", "CARD");
 
     // Anti-Bot in-flight concurrency lock per user
     private final java.util.concurrent.ConcurrentHashMap<Long, Long> activeUserBookings = new java.util.concurrent.ConcurrentHashMap<>();
@@ -82,7 +93,8 @@ public class BookingService {
             ResponseEntity<Map> response = restTemplate.postForEntity(url, null, Map.class);
 
             if (response.getStatusCode() == HttpStatus.OK) {
-                booking.setBookingStatus("CONFIRMED");
+                booking.setBookingStatus("PENDING_PAYMENT");
+                booking.setTotalAmount(calculateTotalAmount(booking.getSeatsBooked()));
                 try {
                     return bookingRepository.save(booking);
                 } catch (RuntimeException dbEx) {
@@ -112,6 +124,10 @@ public class BookingService {
                 activeUserBookings.entrySet().removeIf(e -> (now - e.getValue()) > 5000);
             }
         }
+    }
+
+    private double calculateTotalAmount(int seatsBooked) {
+        return Math.round((seatsBooked * (pricePerSeat + bookingFeePerSeat)) * 100.0) / 100.0;
     }
 
     public Booking getBookingById(Long id) {
@@ -186,6 +202,56 @@ public class BookingService {
         restTemplate.postForEntity(url, null, Map.class);
     }
 
+    /**
+     * Process payment for a PENDING_PAYMENT booking (UPI or Card). On success the booking moves to
+     * CONFIRMED. With simulateFailure=true it moves to FAILED instead and the held seats are released
+     * back to Show Service, mirroring a real gateway declining the charge.
+     * The PENDING_PAYMENT -> {CONFIRMED|FAILED} transition is claimed atomically, so a duplicate
+     * Pay Now click (or a retry) can never charge/process the same booking twice.
+     */
+    @Transactional
+    public Object processPayment(Long id, PaymentRequest request) {
+        if (request.getPaymentMethod() == null || !SUPPORTED_PAYMENT_METHODS.contains(request.getPaymentMethod().trim().toUpperCase())) {
+            return serviceResponse(400, "Unsupported payment method. Use UPI or CARD.");
+        }
+        String method = request.getPaymentMethod().trim().toUpperCase();
+
+        Optional<Booking> opt = bookingRepository.findById(id);
+        if (opt.isEmpty()) {
+            return serviceResponse(404, "Booking not found");
+        }
+        Booking existing = opt.get();
+        if (!"PENDING_PAYMENT".equals(existing.getBookingStatus())) {
+            return serviceResponse(409, "Booking is not awaiting payment (current status: " + existing.getBookingStatus() + ")");
+        }
+
+        String transactionId = "TXN-" + UUID.randomUUID().toString().replace("-", "").substring(0, 12).toUpperCase();
+
+        if (request.isSimulateFailure()) {
+            int claimed = bookingRepository.processPayment(id, "FAILED", method, transactionId);
+            if (claimed == 0) {
+                return serviceResponse(409, "Booking was already processed");
+            }
+            // Payment declined: release the seats held since booking creation.
+            releaseSeatsQuietly(existing.getShowId(), existing.getSeatsBooked());
+
+            Map<String, Object> failure = new HashMap<>();
+            failure.put("code", 402);
+            failure.put("message", "Payment declined. Seats have been released back to inventory.");
+            failure.put("bookingId", id);
+            failure.put("bookingStatus", "FAILED");
+            failure.put("transactionId", transactionId);
+            failure.put("paymentMethod", method);
+            return failure;
+        }
+
+        int claimed = bookingRepository.processPayment(id, "CONFIRMED", method, transactionId);
+        if (claimed == 0) {
+            return serviceResponse(409, "Booking was already processed");
+        }
+        return bookingRepository.findById(id).orElse(existing);
+    }
+
     @Transactional
     public Object cancelBooking(Long id) {
         Optional<Booking> opt = bookingRepository.findById(id);
@@ -197,15 +263,16 @@ public class BookingService {
         }
 
         Booking existing = opt.get();
+        String statusBeforeCancel = existing.getBookingStatus();
 
         // Atomic status flip: only one concurrent cancel request can win, preventing double refunds.
         int updated = bookingRepository.markCancelled(id);
         if (updated == 0) {
             Map<String, Object> err = new HashMap<>();
             err.put("code", 400);
-            err.put("message", "CANCELLED".equals(existing.getBookingStatus())
+            err.put("message", "CANCELLED".equals(statusBeforeCancel)
                     ? "Booking is already cancelled"
-                    : "Only CONFIRMED bookings can be cancelled");
+                    : "Only CONFIRMED or PENDING_PAYMENT bookings can be cancelled");
             return err;
         }
 

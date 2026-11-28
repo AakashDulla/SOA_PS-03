@@ -15,11 +15,12 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     List<Booking> findByShowId(Long showId);
 
     /**
-     * Atomic CONFIRMED -> CANCELLED transition. Returns 1 only for the single caller that wins,
-     * so concurrent cancel requests can never refund the same seats twice.
+     * Atomic CONFIRMED/PENDING_PAYMENT -> CANCELLED transition. Returns 1 only for the single caller
+     * that wins, so concurrent cancel requests can never refund the same seats twice. A booking still
+     * awaiting payment can also be cancelled (e.g. the user closes the payment modal).
      */
     @Modifying(clearAutomatically = true)
-    @Query("UPDATE Booking b SET b.bookingStatus = 'CANCELLED' WHERE b.bookingId = :id AND b.bookingStatus = 'CONFIRMED'")
+    @Query("UPDATE Booking b SET b.bookingStatus = 'CANCELLED' WHERE b.bookingId = :id AND b.bookingStatus IN ('CONFIRMED', 'PENDING_PAYMENT')")
     int markCancelled(@Param("id") Long id);
 
     /**
@@ -29,4 +30,15 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     @Modifying(clearAutomatically = true)
     @Query("UPDATE Booking b SET b.seatsBooked = :newSeats WHERE b.bookingId = :id AND b.seatsBooked = :oldSeats AND b.bookingStatus = 'CONFIRMED'")
     int updateSeatsIfUnchanged(@Param("id") Long id, @Param("oldSeats") Integer oldSeats, @Param("newSeats") Integer newSeats);
+
+    /**
+     * Atomic PENDING_PAYMENT -> CONFIRMED/FAILED transition, stamping the payment method and
+     * transaction ID in the same statement. Returns 0 if the booking was already processed
+     * (e.g. a duplicate Pay Now click), so the payment can never be applied twice.
+     */
+    @Modifying(clearAutomatically = true)
+    @Query("UPDATE Booking b SET b.bookingStatus = :newStatus, b.paymentMethod = :paymentMethod, b.transactionId = :transactionId " +
+           "WHERE b.bookingId = :id AND b.bookingStatus = 'PENDING_PAYMENT'")
+    int processPayment(@Param("id") Long id, @Param("newStatus") String newStatus,
+                        @Param("paymentMethod") String paymentMethod, @Param("transactionId") String transactionId);
 }

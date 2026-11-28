@@ -11,6 +11,8 @@ let showsCache = [];
 let selectedMovie = null;
 let selectedShow = null;
 let selectedSeats = [];
+let pendingPaymentBooking = null; // { bookingId, totalAmount, movieTitle }
+let selectedPaymentMethod = 'UPI';
 
 // Initialize on DOM Ready
 document.addEventListener('DOMContentLoaded', () => {
@@ -550,8 +552,8 @@ async function confirmBooking() {
         }
 
         closeShowModal();
-        showTicketPassModal(data, selectedMovie.title);
-        showToast('🎉 Booking Confirmed Successfully!', 'success');
+        openPaymentModal(data, selectedMovie.title);
+        showToast('✅ Seats reserved! Complete payment to confirm your booking.', 'success');
     } catch (err) {
         showToast(err.message, 'error');
     } finally {
@@ -560,12 +562,145 @@ async function confirmBooking() {
     }
 }
 
+// =========================================================================
+// 4b. Payment Processing (UPI / Card)
+// =========================================================================
+function openPaymentModal(booking, movieTitle) {
+    pendingPaymentBooking = {
+        bookingId: booking.bookingId,
+        totalAmount: booking.totalAmount,
+        movieTitle: movieTitle || 'CinePass Screening'
+    };
+
+    document.getElementById('payment-booking-id').innerText = `#${booking.bookingId}`;
+    document.getElementById('payment-amount').innerText = `$${Number(booking.totalAmount || 0).toFixed(2)}`;
+    document.getElementById('payment-simulate-failure').checked = false;
+    document.getElementById('payment-upi-id').value = '';
+    document.getElementById('payment-card-number').value = '';
+    document.getElementById('payment-card-expiry').value = '';
+    document.getElementById('payment-card-cvv').value = '';
+
+    selectPaymentMethod('UPI');
+    document.getElementById('payment-form-section').style.display = 'block';
+    document.getElementById('payment-failed-section').style.display = 'none';
+
+    document.getElementById('payment-modal').classList.add('active');
+}
+
+function selectPaymentMethod(method) {
+    selectedPaymentMethod = method;
+    document.getElementById('payment-method-upi-btn').classList.toggle('active', method === 'UPI');
+    document.getElementById('payment-method-card-btn').classList.toggle('active', method === 'CARD');
+    document.getElementById('payment-fields-upi').style.display = method === 'UPI' ? 'block' : 'none';
+    document.getElementById('payment-fields-card').style.display = method === 'CARD' ? 'block' : 'none';
+}
+
+function validatePaymentFields() {
+    if (selectedPaymentMethod === 'UPI') {
+        const upiId = document.getElementById('payment-upi-id').value.trim();
+        if (!upiId.includes('@')) {
+            showToast('Please enter a valid UPI ID (e.g. yourname@upi).', 'error');
+            return false;
+        }
+    } else {
+        const cardNumber = document.getElementById('payment-card-number').value.trim();
+        const expiry = document.getElementById('payment-card-expiry').value.trim();
+        const cvv = document.getElementById('payment-card-cvv').value.trim();
+        if (cardNumber.replace(/\s/g, '').length < 12 || !expiry || cvv.length < 3) {
+            showToast('Please enter complete card details.', 'error');
+            return false;
+        }
+    }
+    return true;
+}
+
+async function payNow() {
+    if (!pendingPaymentBooking) return;
+    if (!validatePaymentFields()) return;
+
+    const simulateFailure = document.getElementById('payment-simulate-failure').checked;
+    const payBtn = document.getElementById('pay-now-btn');
+    payBtn.disabled = true;
+    payBtn.innerText = '⏳ Processing Payment...';
+
+    try {
+        const response = await fetch(`${API_BASE_URL}/api/bookings/${pendingPaymentBooking.bookingId}/pay`, {
+            method: 'POST',
+            headers: getAuthHeaders(),
+            body: JSON.stringify({
+                paymentMethod: selectedPaymentMethod,
+                simulateFailure: simulateFailure
+            })
+        });
+
+        const data = await response.json();
+
+        if (response.status === 402) {
+            // Payment declined: show the failure state inside the same modal.
+            document.getElementById('payment-failure-message').innerText = data.message || 'Your payment could not be processed.';
+            document.getElementById('payment-failure-txn').innerText = data.transactionId ? `Transaction: ${data.transactionId}` : '';
+            document.getElementById('payment-form-section').style.display = 'none';
+            document.getElementById('payment-failed-section').style.display = 'block';
+            showToast('Payment declined. Seats released.', 'error');
+            return;
+        }
+
+        if (!response.ok) {
+            throw new Error(data.message || 'Payment could not be processed');
+        }
+
+        // Success: booking is now CONFIRMED with a transaction ID.
+        const movieTitle = pendingPaymentBooking.movieTitle;
+        hidePaymentModal();
+        showTicketPassModal(data, movieTitle);
+        showToast('🎉 Payment successful! Your booking is confirmed.', 'success');
+    } catch (err) {
+        showToast(err.message, 'error');
+    } finally {
+        payBtn.disabled = false;
+        payBtn.innerText = '💰 Pay Now';
+    }
+}
+
+function hidePaymentModal() {
+    document.getElementById('payment-modal').classList.remove('active');
+    pendingPaymentBooking = null;
+}
+
+async function closePaymentModal(alreadyResolved = false) {
+    const booking = pendingPaymentBooking;
+    hidePaymentModal();
+
+    if (alreadyResolved || !booking) return;
+
+    // The booking is still PENDING_PAYMENT: release the held seats quietly.
+    try {
+        await fetch(`${API_BASE_URL}/api/bookings/${booking.bookingId}`, {
+            method: 'DELETE',
+            headers: getAuthHeaders()
+        });
+        showToast('Booking cancelled and seats released back to inventory.', 'info');
+    } catch (err) {
+        console.warn('Failed to release held seats:', err);
+    }
+
+    if (document.getElementById('bookings-view').classList.contains('active')) {
+        loadUserBookings();
+    }
+}
+
+async function resumePayment(bookingId, totalAmount) {
+    openPaymentModal({ bookingId, totalAmount }, 'CinePass Screening');
+}
+
 function showTicketPassModal(booking, movieTitle) {
     document.getElementById('ticket-movie-title').innerText = movieTitle || 'CinePass Screening';
     document.getElementById('ticket-booking-id').innerText = `#${booking.bookingId}`;
-    document.getElementById('ticket-seats-count').innerText = `${booking.seatsBooked} Seat(s)`;
-    document.getElementById('ticket-show-id').innerText = `#${booking.showId}`;
+    document.getElementById('ticket-seats-count').innerText = `${booking.seatsBooked || ''} Seat(s)`.trim();
+    document.getElementById('ticket-show-id').innerText = `#${booking.showId || ''}`;
     document.getElementById('ticket-status').innerText = booking.bookingStatus;
+    document.getElementById('ticket-payment-method').innerText = booking.paymentMethod || '--';
+    document.getElementById('ticket-transaction-id').innerText = booking.transactionId || '--';
     document.getElementById('ticket-pass-modal').classList.add('active');
 }
 
@@ -613,7 +748,7 @@ async function loadUserBookings() {
             <div class="booking-card">
                 <div class="booking-card-header">
                     <span class="booking-id-tag">TICKET #${b.bookingId}</span>
-                    <span class="status-badge ${b.bookingStatus}">${b.bookingStatus}</span>
+                    <span class="status-badge ${b.bookingStatus}">${b.bookingStatus.replace('_', ' ')}</span>
                 </div>
                 <div class="booking-details-row">
                     <span>Show ID:</span>
@@ -623,15 +758,38 @@ async function loadUserBookings() {
                     <span>Seats Booked:</span>
                     <strong>${b.seatsBooked} Seats</strong>
                 </div>
+                ${b.totalAmount != null ? `
+                <div class="booking-details-row">
+                    <span>Amount:</span>
+                    <strong class="booking-amount-tag">$${Number(b.totalAmount).toFixed(2)}</strong>
+                </div>` : ''}
+                ${b.transactionId ? `
+                <div class="booking-details-row">
+                    <span>Transaction ID:</span>
+                    <strong>${escapeHtml(b.transactionId)}</strong>
+                </div>` : ''}
                 <div class="booking-details-row">
                     <span>Booking Date:</span>
                     <strong>${new Date(b.createdAt || Date.now()).toLocaleDateString()}</strong>
                 </div>
+                ${b.bookingStatus === 'PENDING_PAYMENT' ? `
+                    <button class="btn btn-primary btn-block btn-glow" style="margin-top: 1rem;"
+                            onclick="resumePayment(${b.bookingId}, ${b.totalAmount || 0})">
+                        💰 Complete Payment
+                    </button>
+                    <button class="btn btn-outline btn-block" style="margin-top: 0.6rem; color: #ef4444; border-color: rgba(239, 68, 68, 0.4);"
+                            onclick="cancelUserBooking(${b.bookingId})">
+                        ❌ Cancel & Release Seats
+                    </button>
+                ` : ''}
                 ${b.bookingStatus === 'CONFIRMED' ? `
                     <button class="btn btn-outline btn-block" style="margin-top: 1rem; color: #ef4444; border-color: rgba(239, 68, 68, 0.4);" 
                             onclick="cancelUserBooking(${b.bookingId})">
                         ❌ Cancel & Refund Seats
                     </button>
+                ` : ''}
+                ${b.bookingStatus === 'FAILED' ? `
+                    <p class="text-muted" style="margin-top: 1rem; font-size: 0.82rem;">Payment failed — seats were released back to inventory.</p>
                 ` : ''}
             </div>
         `).join('');

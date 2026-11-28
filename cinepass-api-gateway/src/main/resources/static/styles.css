@@ -945,6 +945,18 @@ body {
     border: 1px solid rgba(16, 185, 129, 0.3);
 }
 
+.status-badge.PENDING_PAYMENT {
+    background: rgba(251, 191, 36, 0.15);
+    color: var(--accent-gold-light);
+    border: 1px solid var(--border-gold);
+}
+
+.status-badge.FAILED {
+    background: rgba(225, 29, 72, 0.15);
+    color: var(--accent-ruby);
+    border: 1px solid rgba(225, 29, 72, 0.3);
+}
+
 .status-badge.CANCELLED {
     background: rgba(225, 29, 72, 0.15);
     color: var(--accent-ruby);
@@ -1154,6 +1166,148 @@ body {
 .ticket-footer {
     padding: 1.25rem 1.75rem 1.75rem;
     background: rgba(0, 0, 0, 0.2);
+}
+
+/* ===================================================================
+   10.5 PAYMENT MODAL
+   =================================================================== */
+
+.modal-payment {
+    max-width: 460px;
+}
+
+.payment-amount-box {
+    background: var(--bg-surface-elevated);
+    border: 1px solid var(--border-gold);
+    border-radius: var(--radius-lg);
+    padding: 1.25rem 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.5rem;
+}
+
+.payment-amount-label {
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.payment-amount-value {
+    font-family: var(--font-heading);
+    font-size: 1.9rem;
+    font-weight: 900;
+    color: var(--accent-gold-light);
+}
+
+.payment-method-group {
+    margin-bottom: 1.25rem;
+}
+
+.payment-method-group > label {
+    display: block;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+    margin-bottom: 0.6rem;
+}
+
+.payment-method-options {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+}
+
+.payment-method-pill {
+    background: var(--bg-surface-elevated);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-secondary);
+    font-family: var(--font-heading);
+    font-size: 0.95rem;
+    font-weight: 700;
+    padding: 0.85rem;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    transition: var(--transition);
+}
+
+.payment-method-pill:hover {
+    border-color: var(--border-gold);
+    color: #ffffff;
+}
+
+.payment-method-pill.active {
+    background: rgba(217, 119, 6, 0.15);
+    border-color: var(--accent-gold-light);
+    color: #ffffff;
+    box-shadow: 0 0 14px rgba(217, 119, 6, 0.3);
+}
+
+.payment-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.payment-fields-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+}
+
+.payment-sim-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    margin-bottom: 1.5rem;
+    cursor: pointer;
+    user-select: none;
+}
+
+.payment-sim-toggle input {
+    accent-color: var(--accent-ruby);
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+}
+
+.payment-failure-banner {
+    display: flex;
+    gap: 0.85rem;
+    background: rgba(225, 29, 72, 0.1);
+    border: 1px solid rgba(225, 29, 72, 0.3);
+    border-radius: var(--radius-md);
+    padding: 1.1rem 1.25rem;
+    margin-bottom: 1.5rem;
+    font-size: 0.85rem;
+}
+
+.payment-failure-banner strong {
+    display: block;
+    color: var(--accent-ruby-light);
+    margin-bottom: 0.3rem;
+}
+
+.payment-failure-banner p {
+    color: var(--text-secondary);
+    margin-bottom: 0.4rem;
+}
+
+.payment-failure-txn {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--text-muted);
+}
+
+.booking-amount-tag {
+    font-family: var(--font-mono);
+    font-weight: 700;
+    color: var(--accent-gold-light);
 }
 
 /* ===================================================================

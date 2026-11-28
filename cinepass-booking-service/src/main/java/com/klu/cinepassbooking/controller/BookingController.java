@@ -1,5 +1,6 @@
 package com.klu.cinepassbooking.controller;
 
+import com.klu.cinepassbooking.dto.PaymentRequest;
 import com.klu.cinepassbooking.model.Booking;
 import com.klu.cinepassbooking.service.BookingService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -77,6 +78,19 @@ public class BookingController {
             @PathVariable("id") Long id,
             @RequestBody Map<String, Integer> body) {
         Object result = bookingService.updateBooking(id, body.get("seatsBooked"));
+        if (result instanceof Map<?, ?> map) {
+            Object codeObj = map.get("code");
+            int code = (codeObj instanceof Number) ? ((Number) codeObj).intValue() : 500;
+            return new ResponseEntity<>(result, HttpStatus.valueOf(code));
+        }
+        return ResponseEntity.ok(result);
+    }
+
+    @PostMapping("/{id}/pay")
+    @Operation(summary = "Pay for a PENDING_PAYMENT booking (UPI or Card)",
+            description = "Generates a transaction ID and confirms the booking. Pass simulateFailure=true to simulate a declined payment, which releases the held seats.")
+    public ResponseEntity<Object> payForBooking(@PathVariable("id") Long id, @Valid @RequestBody PaymentRequest request) {
+        Object result = bookingService.processPayment(id, request);
         if (result instanceof Map<?, ?> map) {
             Object codeObj = map.get("code");
             int code = (codeObj instanceof Number) ? ((Number) codeObj).intValue() : 500;

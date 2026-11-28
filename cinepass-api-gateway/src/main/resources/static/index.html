@@ -323,6 +323,83 @@
         </div>
     </div>
 
+    <!-- Payment Modal -->
+    <div id="payment-modal" class="modal">
+        <div class="modal-card modal-payment">
+            <div class="modal-header">
+                <div>
+                    <h3 class="modal-title">Complete Your Payment</h3>
+                    <span class="modal-subtitle">Booking <strong id="payment-booking-id">#0</strong> &mdash; seats are held until payment completes</span>
+                </div>
+                <button class="close-modal-btn" onclick="closePaymentModal()">✕</button>
+            </div>
+
+            <div class="modal-body">
+                <!-- Payment Form State -->
+                <div id="payment-form-section">
+                    <div class="payment-amount-box">
+                        <span class="payment-amount-label">Amount Due</span>
+                        <span class="payment-amount-value" id="payment-amount">$0.00</span>
+                    </div>
+
+                    <div class="payment-method-group">
+                        <label>Select Payment Method</label>
+                        <div class="payment-method-options">
+                            <button type="button" class="payment-method-pill active" id="payment-method-upi-btn" onclick="selectPaymentMethod('UPI')">📱 UPI</button>
+                            <button type="button" class="payment-method-pill" id="payment-method-card-btn" onclick="selectPaymentMethod('CARD')">💳 Card</button>
+                        </div>
+                    </div>
+
+                    <div class="payment-fields" id="payment-fields-upi">
+                        <div class="form-group">
+                            <label>UPI ID</label>
+                            <input type="text" id="payment-upi-id" class="form-input" placeholder="yourname@upi" />
+                        </div>
+                    </div>
+
+                    <div class="payment-fields" id="payment-fields-card" style="display: none;">
+                        <div class="form-group">
+                            <label>Card Number</label>
+                            <input type="text" id="payment-card-number" class="form-input" placeholder="4242 4242 4242 4242" maxlength="19" />
+                        </div>
+                        <div class="payment-fields-row">
+                            <div class="form-group">
+                                <label>Expiry</label>
+                                <input type="text" id="payment-card-expiry" class="form-input" placeholder="MM/YY" maxlength="5" />
+                            </div>
+                            <div class="form-group">
+                                <label>CVV</label>
+                                <input type="text" id="payment-card-cvv" class="form-input" placeholder="123" maxlength="4" />
+                            </div>
+                        </div>
+                    </div>
+
+                    <label class="payment-sim-toggle">
+                        <input type="checkbox" id="payment-simulate-failure" />
+                        <span>Simulate a declined payment (demo)</span>
+                    </label>
+
+                    <button class="btn btn-primary btn-block btn-glow" id="pay-now-btn" onclick="payNow()">
+                        💰 Pay Now
+                    </button>
+                </div>
+
+                <!-- Payment Failed State -->
+                <div id="payment-failed-section" style="display: none;">
+                    <div class="payment-failure-banner">
+                        <span>⚠️</span>
+                        <div>
+                            <strong>Payment Declined</strong>
+                            <p id="payment-failure-message">Your payment could not be processed. Seats have been released back to inventory.</p>
+                            <span class="payment-failure-txn" id="payment-failure-txn"></span>
+                        </div>
+                    </div>
+                    <button class="btn btn-secondary btn-block" onclick="closePaymentModal(true)">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Booking Confirmation Pass Modal -->
     <div id="ticket-pass-modal" class="modal">
         <div class="modal-card modal-ticket">
@@ -348,6 +425,14 @@
                     <div class="ticket-detail">
                         <span class="lbl">Status</span>
                         <span class="val status-confirmed" id="ticket-status">CONFIRMED</span>
+                    </div>
+                    <div class="ticket-detail">
+                        <span class="lbl">Payment Method</span>
+                        <span class="val" id="ticket-payment-method">UPI</span>
+                    </div>
+                    <div class="ticket-detail">
+                        <span class="lbl">Transaction ID</span>
+                        <span class="val" id="ticket-transaction-id">TXN-000000000000</span>
                     </div>
                 </div>
                 <div class="ticket-barcode">
