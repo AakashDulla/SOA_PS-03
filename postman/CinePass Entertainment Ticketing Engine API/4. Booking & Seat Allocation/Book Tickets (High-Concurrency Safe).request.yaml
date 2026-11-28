@@ -1,0 +1,22 @@
+$kind: http-request
+url: http://localhost:8080/api/bookings
+method: POST
+headers:
+  Content-Type: application/json
+  Authorization: Bearer {{jwt_token}}
+body:
+  type: text
+  content: |-
+    {
+        "showId": 101,
+        "seatsBooked": 2
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      var jsonData = pm.response.json();
+      if (jsonData.bookingId) {
+          pm.collectionVariables.set("booking_id", jsonData.bookingId);
+      }
+    language: text/javascript
+order: 1000

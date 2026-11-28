@@ -1,0 +1,23 @@
+$kind: http-request
+url: http://localhost:8080/api/users/signin
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+        "username": "alice_smith",
+        "password": "password123"
+    }
+scripts:
+  - type: afterResponse
+    code: |-
+      var jsonData = pm.response.json();
+      if (jsonData.jwt) {
+          pm.collectionVariables.set("jwt_token", jsonData.jwt);
+          pm.collectionVariables.set("user_id", jsonData.userId);
+          console.log("Captured JWT Token: " + jsonData.jwt);
+      }
+    language: text/javascript
+order: 2000

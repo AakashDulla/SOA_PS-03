@@ -1,0 +1,15 @@
+$kind: http-request
+url: http://localhost:8080/api/shows
+method: POST
+headers:
+  Content-Type: application/json
+  Authorization: Bearer {{admin_jwt_token}}
+body:
+  type: text
+  content: |-
+    {
+        "movieId": 1,
+        "showTime": "2026-10-01T19:30:00",
+        "availableSeats": 150
+    }
+order: 4000

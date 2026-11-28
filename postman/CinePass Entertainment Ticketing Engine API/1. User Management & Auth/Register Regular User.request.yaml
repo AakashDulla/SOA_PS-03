@@ -1,0 +1,15 @@
+$kind: http-request
+url: http://localhost:8080/api/users/signup
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: text
+  content: |-
+    {
+        "username": "alice_smith",
+        "email": "alice@cinepass.com",
+        "password": "password123",
+        "role": "USER"
+    }
+order: 1000

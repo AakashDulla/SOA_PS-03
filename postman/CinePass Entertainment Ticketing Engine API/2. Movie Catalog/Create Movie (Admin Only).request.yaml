@@ -1,0 +1,15 @@
+$kind: http-request
+url: http://localhost:8080/api/movies
+method: POST
+headers:
+  Content-Type: application/json
+  Authorization: Bearer {{admin_jwt_token}}
+body:
+  type: text
+  content: |-
+    {
+        "title": "Dune: Part Two",
+        "genre": "Sci-Fi/Adventure",
+        "duration": 166
+    }
+order: 4000

@@ -1,0 +1,726 @@
+{
+  "info": {
+    "_postman_id": "cinepass-microservices-template-v1",
+    "name": "CinePass Microservices API Template",
+    "description": "Complete API Template for CinePass Entertainment Ticketing Engine.\n\nIncludes pre-configured JSON payloads, automated token capture, and saved response examples for every endpoint.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "jwt_token",
+      "value": ""
+    },
+    {
+      "key": "admin_jwt_token",
+      "value": ""
+    },
+    {
+      "key": "user_id",
+      "value": "2"
+    },
+    {
+      "key": "booking_id",
+      "value": "5001"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. User Management & Auth",
+      "item": [
+        {
+          "name": "1. Register Regular User",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"username\": \"alice_smith\",\n    \"email\": \"alice@cinepass.com\",\n    \"password\": \"password123\",\n    \"role\": \"USER\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/users/signup",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "signup"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created - User Registered",
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "body": "{\n    \"id\": 3,\n    \"username\": \"alice_smith\",\n    \"email\": \"alice@cinepass.com\",\n    \"role\": \"USER\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "2. Login (Auto Captures User Key / JWT)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.jwt) {",
+                  "    pm.collectionVariables.set('jwt_token', jsonData.jwt);",
+                  "    if (jsonData.userId) pm.collectionVariables.set('user_id', jsonData.userId);",
+                  "    console.log('Saved User JWT Key to {{jwt_token}}');",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"username\": \"john_doe\",\n    \"password\": \"password123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/users/signin",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "signin"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK - User Token Returned",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "body": "{\n    \"code\": 200,\n    \"message\": \"success\",\n    \"jwt\": \"eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJqb2huX2RvZSIsImV4cCI6MTc2...\",\n    \"userId\": 2,\n    \"username\": \"john_doe\",\n    \"role\": \"USER\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "3. Login as Admin (Auto Captures Admin Key / JWT)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.jwt) {",
+                  "    pm.collectionVariables.set('admin_jwt_token', jsonData.jwt);",
+                  "    console.log('Saved Admin JWT Key to {{admin_jwt_token}}');",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"username\": \"admin\",\n    \"password\": \"password123\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/users/signin",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "signin"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK - Admin Token Returned",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "body": "{\n    \"code\": 200,\n    \"message\": \"success\",\n    \"jwt\": \"eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJhZG1pbiIsImV4cCI6MTc2...\",\n    \"userId\": 1,\n    \"username\": \"admin\",\n    \"role\": \"ADMIN\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "4. Get User Details By ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users/{{user_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users",
+                "{{user_id}}"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK - User Details",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "body": "{\n    \"id\": 2,\n    \"username\": \"john_doe\",\n    \"email\": \"john@cinepass.com\",\n    \"role\": \"USER\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "5. Get All Users",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "users"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK - Users List",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "body": "[\n    {\n        \"id\": 1,\n        \"username\": \"admin\",\n        \"email\": \"admin@cinepass.com\",\n        \"role\": \"ADMIN\"\n    },\n    {\n        \"id\": 2,\n        \"username\": \"john_doe\",\n        \"email\": \"john@cinepass.com\",\n        \"role\": \"USER\"\n    }\n]"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Movie Catalog",
+      "item": [
+        {
+          "name": "1. Get All Movies",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/movies",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "movies"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK - Movie Catalog",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "body": "[\n    {\n        \"id\": 1,\n        \"title\": \"Interstellar\",\n        \"genre\": \"Sci-Fi\",\n        \"duration\": 169\n    },\n    {\n        \"id\": 2,\n        \"title\": \"The Dark Knight\",\n        \"genre\": \"Action\",\n        \"duration\": 152\n    },\n    {\n        \"id\": 3,\n        \"title\": \"Inception\",\n        \"genre\": \"Sci-Fi\",\n        \"duration\": 148\n    }\n]"
+            }
+          ]
+        },
+        {
+          "name": "2. Get Movie By ID",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/movies/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "movies",
+                "1"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK - Movie Details",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "body": "{\n    \"id\": 1,\n    \"title\": \"Interstellar\",\n    \"genre\": \"Sci-Fi\",\n    \"duration\": 169\n}"
+            }
+          ]
+        },
+        {
+          "name": "3. Search Movies By Title",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/movies/search?title=Interstellar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "movies",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "title",
+                  "value": "Interstellar"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK - Movie Search Result",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "body": "[\n    {\n        \"id\": 1,\n        \"title\": \"Interstellar\",\n        \"genre\": \"Sci-Fi\",\n        \"duration\": 169\n    }\n]"
+            }
+          ]
+        },
+        {
+          "name": "4. Create Movie (Admin Key Required)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_jwt_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"title\": \"Dune: Part Two\",\n    \"genre\": \"Sci-Fi\",\n    \"duration\": 166\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/movies",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "movies"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created - Movie Added",
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "body": "{\n    \"id\": 4,\n    \"title\": \"Dune: Part Two\",\n    \"genre\": \"Sci-Fi\",\n    \"duration\": 166\n}"
+            }
+          ]
+        },
+        {
+          "name": "5. Update Movie (Admin Key Required)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_jwt_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"title\": \"Interstellar (IMAX Edition)\",\n    \"genre\": \"Sci-Fi\",\n    \"duration\": 169\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/movies/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "movies",
+                "1"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK - Movie Updated",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "body": "{\n    \"id\": 1,\n    \"title\": \"Interstellar (IMAX Edition)\",\n    \"genre\": \"Sci-Fi\",\n    \"duration\": 169\n}"
+            }
+          ]
+        },
+        {
+          "name": "6. Delete Movie (Admin Key Required)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_jwt_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/movies/4",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "movies",
+                "4"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK - Movie Deleted",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "body": "{\n    \"message\": \"Movie deleted successfully\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Show Scheduling",
+      "item": [
+        {
+          "name": "1. Get All Shows",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/shows",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "shows"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK - Shows List",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "body": "[\n    {\n        \"id\": 101,\n        \"movieId\": 1,\n        \"showTime\": \"2026-10-01T18:30:00\",\n        \"availableSeats\": 100\n    },\n    {\n        \"id\": 102,\n        \"movieId\": 1,\n        \"showTime\": \"2026-10-01T21:45:00\",\n        \"availableSeats\": 50\n    },\n    {\n        \"id\": 103,\n        \"movieId\": 2,\n        \"showTime\": \"2026-10-01T19:00:00\",\n        \"availableSeats\": 80\n    }\n]"
+            }
+          ]
+        },
+        {
+          "name": "2. Get Show By ID",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/shows/101",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "shows",
+                "101"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK - Show Details",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "body": "{\n    \"id\": 101,\n    \"movieId\": 1,\n    \"showTime\": \"2026-10-01T18:30:00\",\n    \"availableSeats\": 100\n}"
+            }
+          ]
+        },
+        {
+          "name": "3. Get Shows By Movie ID",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{baseUrl}}/api/shows/movie/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "shows",
+                "movie",
+                "1"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK - Shows by Movie",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "body": "[\n    {\n        \"id\": 101,\n        \"movieId\": 1,\n        \"showTime\": \"2026-10-01T18:30:00\",\n        \"availableSeats\": 100\n    },\n    {\n        \"id\": 102,\n        \"movieId\": 1,\n        \"showTime\": \"2026-10-01T21:45:00\",\n        \"availableSeats\": 50\n    }\n]"
+            }
+          ]
+        },
+        {
+          "name": "4. Create Show (Admin Key Required)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{admin_jwt_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"movieId\": 1,\n    \"showTime\": \"2026-10-15T19:30:00\",\n    \"availableSeats\": 120\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/shows",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "shows"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created - Show Scheduled",
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "body": "{\n    \"id\": 104,\n    \"movieId\": 1,\n    \"showTime\": \"2026-10-15T19:30:00\",\n    \"availableSeats\": 120\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Booking & Seat Allocation",
+      "item": [
+        {
+          "name": "1. Book Tickets (High-Concurrency Safe)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "var jsonData = pm.response.json();",
+                  "if (jsonData.id) {",
+                  "    pm.collectionVariables.set('booking_id', jsonData.id);",
+                  "    console.log('Saved Booking ID: ' + jsonData.id);",
+                  "} else if (jsonData.bookingId) {",
+                  "    pm.collectionVariables.set('booking_id', jsonData.bookingId);",
+                  "    console.log('Saved Booking ID: ' + jsonData.bookingId);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"showId\": 101,\n    \"seatsBooked\": 2\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created - Booking Confirmed",
+              "status": "Created",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "body": "{\n    \"id\": 5001,\n    \"userId\": 2,\n    \"showId\": 101,\n    \"seatsBooked\": 2,\n    \"bookingStatus\": \"CONFIRMED\",\n    \"bookingTime\": \"2026-11-28T12:00:00\"\n}"
+            },
+            {
+              "name": "409 Conflict - Insufficient Seats",
+              "status": "Conflict",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "body": "{\n    \"code\": 409,\n    \"message\": \"Insufficient seats available\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "2. Get Booking Details By ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings/{{booking_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "{{booking_id}}"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK - Booking Details",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "body": "{\n    \"id\": 5001,\n    \"userId\": 2,\n    \"showId\": 101,\n    \"seatsBooked\": 2,\n    \"bookingStatus\": \"CONFIRMED\",\n    \"bookingTime\": \"2026-11-28T12:00:00\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "3. Get My Bookings By User ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings/user/{{user_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "user",
+                "{{user_id}}"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK - User Bookings",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "body": "[\n    {\n        \"id\": 5001,\n        \"userId\": 2,\n        \"showId\": 101,\n        \"seatsBooked\": 2,\n        \"bookingStatus\": \"CONFIRMED\",\n        \"bookingTime\": \"2026-11-28T12:00:00\"\n    }\n]"
+            }
+          ]
+        },
+        {
+          "name": "4. Cancel Booking & Refund Seats",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwt_token}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/bookings/{{booking_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "bookings",
+                "{{booking_id}}"
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK - Booking Cancelled",
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "body": "{\n    \"code\": 200,\n    \"message\": \"Booking cancelled successfully and seats refunded\"\n}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

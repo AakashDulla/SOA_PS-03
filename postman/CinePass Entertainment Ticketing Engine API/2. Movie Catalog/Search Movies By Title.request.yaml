@@ -1,0 +1,6 @@
+$kind: http-request
+url: http://localhost:8080/api/movies/search?title=Interstellar
+method: GET
+queryParams:
+  title: Interstellar
+order: 3000

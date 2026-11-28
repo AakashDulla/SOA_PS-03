@@ -1,0 +1,10 @@
+$kind: collection
+description: |-
+  High-Concurrency Cinema Ticket Booking & Seat Allocation Engine REST API Collection.
+
+  All requests target the API Gateway (port 8080) which handles Eureka routing and JWT authentication.
+variables:
+  jwt_token: ""
+  admin_jwt_token: ""
+  user_id: "2"
+  booking_id: "5001"
